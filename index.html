@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Class Pulse 班級脈動</title>
+<style>
+:root{
+  --pri:#4f46e5;--pril:#e0e7ff;--prid:#3730a3;--ok:#10b981;--warn:#f59e0b;--err:#ef4444;
+  --g50:#f8fafc;--g100:#f1f5f9;--g200:#e2e8f0;--g400:#94a3b8;--g600:#475569;--g700:#334155;--g900:#0f172a;
+  --red:#e5484d;--redl:#fdecec;--redd:#9f1d22;
+  --yellow:#e8a317;--yellowl:#fdf5e1;--yellowd:#8a5a00;
+  --blue:#3b82f6;--bluel:#e8f0fe;--blued:#1d4ed8;
+  --green:#12a36b;--greenl:#e3f6ee;--greend:#0b6b46;
+  --r:18px;--sh:0 1px 2px rgba(15,23,42,.05),0 4px 16px rgba(15,23,42,.06);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:var(--g50);color:var(--g900);padding-bottom:84px;line-height:1.5}
+button{font-family:inherit;cursor:pointer}
+a{color:inherit;text-decoration:none}
+
+/* header */
+header{background:radial-gradient(120% 140% at 0% 0%,#6366f1 0%,#4338ca 45%,#312e81 100%);color:#fff;padding:20px 18px 54px;position:relative;overflow:hidden}
+header::after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.18),transparent 70%)}
+.hd{max-width:960px;margin:0 auto;position:relative;z-index:1}
+.hd .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.hd h1{font-size:21px;letter-spacing:.5px}
+.hd p{font-size:13px;opacity:.85;margin-top:2px}
+.date{font-size:12px;background:rgba(255,255,255,.16);padding:4px 10px;border-radius:999px;white-space:nowrap}
+main{max-width:960px;margin:-38px auto 0;padding:0 14px;position:relative;z-index:2}
+.demo{background:#fff8eb;color:#8a5a00;border:1px solid #f6e0b5;font-size:12.5px;padding:7px 12px;border-radius:12px;margin-bottom:10px}
+
+.tab{display:none;animation:fade .25s ease}.tab.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.card{background:#fff;border-radius:var(--r);padding:16px;margin-bottom:12px;box-shadow:var(--sh)}
+.card h2{font-size:16px;margin-bottom:4px;display:flex;align-items:center;gap:6px}
+.card .lead{font-size:13px;color:var(--g600);margin-bottom:10px}
+.cols{display:grid;gap:12px}
+@media(min-width:760px){.cols{grid-template-columns:1.15fr .85fr}}
+
+/* KPI */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:8px;margin-bottom:12px}
+.z-none{--bg:var(--g100);--fg:var(--g600);--c:var(--g400);--cd:var(--g600)}
+.sync{display:flex;align-items:center;gap:8px;background:#fff;border-radius:12px;padding:8px 12px;margin-bottom:10px;box-shadow:var(--sh);font-size:12.5px;color:var(--g600)}
+.sync .st{width:8px;height:8px;border-radius:50%;background:var(--g400);flex:none}
+.sync .st.ok{background:var(--green)}.sync .st.err{background:var(--red)}
+.sync button{margin-left:auto;border:0;background:var(--pril);color:var(--prid);border-radius:8px;padding:4px 10px;font-size:12.5px;font-weight:700}
+.note{background:#fff;border:1px dashed var(--g200);border-radius:12px;padding:8px 12px;font-size:13px;margin-top:8px;text-align:left}
+.note small{display:block;color:var(--g400);font-size:11.5px}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--g700);margin-top:8px}
+.chk input{width:auto;margin-top:3px}
+.kpi{background:#fff;border-radius:14px;padding:10px 8px;text-align:center;box-shadow:var(--sh);border-top:4px solid var(--c)}
+.kpi b{display:block;font-size:22px;color:var(--cd)}
+.kpi span{font-size:11.5px;color:var(--g600)}
+
+/* thermometer bar */
+.thermo{display:flex;height:14px;border-radius:999px;overflow:hidden;background:var(--g100);margin:6px 0 10px}
+.thermo i{display:block;height:100%;transition:width .5s}
+.advice{display:flex;gap:10px;align-items:flex-start;background:var(--g50);border-radius:14px;padding:12px}
+.advice .ic{font-size:26px;line-height:1}
+.advice b{font-size:14px}.advice p{font-size:13px;color:var(--g600)}
+.advice a{display:inline-block;margin-top:6px;font-size:12.5px;color:var(--pri);font-weight:700}
+
+/* seats */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.seat{border-radius:14px;padding:8px 4px 6px;text-align:center;cursor:pointer;border:2px solid transparent;background:var(--bg);position:relative;transition:transform .15s,box-shadow .15s}
+.seat:hover{transform:translateY(-2px);box-shadow:var(--sh)}
+.seat .no{font-size:11px;color:var(--fg);opacity:.75}
+.seat .em{font-size:26px;line-height:1.15}
+.seat .nm{font-size:12.5px;font-weight:700;color:var(--fg)}
+.seat .m{height:4px;border-radius:9px;background:rgba(0,0,0,.08);margin:5px 6px 0;overflow:hidden}
+.seat .m i{display:block;height:100%;background:var(--fg)}
+.seat .chg{position:absolute;top:-6px;right:-4px;font-size:11px;background:#fff;border-radius:999px;padding:0 6px;box-shadow:var(--sh);font-weight:700}
+.seat.sel{border-color:var(--fg)}
+.z-red{--bg:var(--redl);--fg:var(--redd);--c:var(--red);--cd:var(--redd)}
+.z-yellow{--bg:var(--yellowl);--fg:var(--yellowd);--c:var(--yellow);--cd:var(--yellowd)}
+.z-blue{--bg:var(--bluel);--fg:var(--blued);--c:var(--blue);--cd:var(--blued)}
+.z-green{--bg:var(--greenl);--fg:var(--greend);--c:var(--green);--cd:var(--greend)}
+
+/* detail / chips */
+.pill{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;background:var(--bg);color:var(--fg)}
+.tag{display:inline-block;background:var(--g100);color:var(--g700);border-radius:8px;padding:2px 8px;font-size:12px;margin:3px 4px 0 0}
+.tag.w{background:var(--redl);color:var(--redd)}
+.say{border-left:4px solid var(--c);background:var(--bg);border-radius:0 12px 12px 0;padding:10px 12px;font-size:14px;color:var(--fg);margin:10px 0}
+.say small{display:block;font-size:11.5px;opacity:.8;margin-bottom:2px}
+.steps{display:grid;gap:8px;margin-top:8px}
+.step{display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:12px;background:var(--g50)}
+.step .n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--c);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.step b{font-size:14px}.step p{font-size:12.5px;color:var(--g600)}
+.links{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.lnk{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--g200);border-radius:999px;padding:5px 11px;font-size:12.5px;background:#fff;color:var(--g700)}
+.lnk:hover{border-color:var(--pri);color:var(--pri)}
+.row{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--g100)}
+.row:first-child{border-top:0}
+.av{flex:none;width:44px;height:44px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--bg);color:var(--fg);font-size:20px;line-height:1}
+.av small{font-size:10px;font-weight:700;margin-top:2px}
+.prio{margin-left:auto;flex:none;font-size:11px;color:var(--g400);text-align:right}
+.prio b{display:block;font-size:18px;color:var(--g700)}
+.unit{margin-bottom:10px}.unit .t{display:flex;justify-content:space-between;font-size:13px}
+.prog{height:8px;background:var(--g100);border-radius:99px;overflow:hidden;margin-top:4px}.prog i{display:block;height:100%;background:var(--pri);transition:width .4s}
+
+/* buttons/forms */
+.btn{background:var(--pri);color:#fff;border:0;border-radius:12px;padding:11px 18px;font-size:15px;font-weight:700}
+.btn.ghost{background:var(--pril);color:var(--prid)}
+.btn.block{width:100%}
+.btn:disabled{opacity:.45;cursor:default}
+select,input,textarea{font-family:inherit;font-size:15px;border:1px solid var(--g200);border-radius:10px;padding:9px 10px;width:100%;background:#fff}
+.flex{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+/* practice */
+.stage{text-align:center;padding:6px 0}
+.stage h3{font-size:18px;margin:6px 0}
+.stage .sub{font-size:13px;color:var(--g600)}
+.breath{width:150px;height:150px;margin:18px auto;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,var(--c));display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:var(--fg);transform:scale(.6);box-shadow:0 0 0 10px var(--bg)}
+.arena{position:relative;height:220px;border-radius:16px;background:var(--bg);margin:12px 0;overflow:hidden}
+.bub{position:absolute;width:52px;height:52px;border-radius:50%;border:0;background:radial-gradient(circle at 30% 30%,#fff,rgba(232,163,23,.55));box-shadow:inset 0 -4px 10px rgba(0,0,0,.08);animation:pop .3s ease}
+.star{position:absolute;font-size:40px;border:0;background:none;animation:twinkle 1.4s infinite}
+@keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
+@keyframes twinkle{50%{transform:scale(1.15) rotate(8deg)}}
+.choice{display:grid;gap:8px;margin-top:10px}
+.choice button{border:2px solid var(--g200);background:#fff;border-radius:12px;padding:11px;font-size:14.5px;text-align:left}
+.choice button.on{border-color:var(--c);background:var(--bg);color:var(--fg);font-weight:700}
+.q{font-size:30px;font-weight:800;padding:18px 0 14px;letter-spacing:1px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opts button{font-size:22px;padding:14px;border-radius:14px;border:2px solid var(--g200);background:#fff;font-weight:700}
+.opts button.right{background:var(--greenl);border-color:var(--green);color:var(--greend)}
+.opts button.wrong{background:var(--redl);border-color:var(--red);color:var(--redd)}
+.hint{background:#fff8eb;border-radius:12px;padding:9px 12px;font-size:13.5px;color:#8a5a00;margin-top:10px;text-align:left}
+.emo{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.emo button{border:0;border-radius:12px;padding:10px 4px;background:var(--bg);color:var(--fg);font-size:13px;font-weight:700}
+.emo button span{display:block;font-size:26px}
+.gest{display:flex;gap:10px;align-items:center;background:var(--g50);border-radius:12px;padding:10px;margin-top:8px;text-align:left}
+.gest .gi{font-size:28px}
+.gest b{font-size:14px}.gest p{font-size:12.5px;color:var(--g600)}
+
+/* toolbox */
+.tb{display:grid;gap:10px}
+@media(min-width:640px){.tb{grid-template-columns:1fr 1fr}}
+.zonecard{border-radius:var(--r);padding:14px;background:var(--bg)}
+.zonecard h3{font-size:15px;color:var(--fg);display:flex;align-items:center;gap:6px}
+.zonecard ul{list-style:none;margin-top:6px}
+.zonecard li{font-size:13px;color:var(--g700);padding:4px 0;border-top:1px dashed rgba(0,0,0,.08)}
+.zonecard li:first-child{border-top:0}
+.apps{display:grid;gap:8px}
+@media(min-width:640px){.apps{grid-template-columns:1fr 1fr}}
+.app{display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--g200);border-radius:14px;background:#fff;transition:border-color .15s}
+.app:hover{border-color:var(--pri)}
+.app .ai{font-size:24px;width:42px;height:42px;border-radius:12px;background:var(--g100);display:flex;align-items:center;justify-content:center;flex:none}
+.app b{font-size:14px;display:block}.app span{font-size:12px;color:var(--g600)}
+.dots{display:flex;gap:3px;justify-content:center;margin-top:3px}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--c)}
+
+nav{display:flex;position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-top:1px solid var(--g200);z-index:10;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;padding:8px 2px 9px;font-size:11.5px;color:var(--g400)}
+nav button b{display:block;font-size:20px;font-weight:400;filter:grayscale(1);opacity:.7}
+nav button.on{color:var(--pri);font-weight:700}
+nav button.on b{filter:none;opacity:1}
+</style>
+</head>
+<body>
+<header><div class="hd">
+  <div class="top"><h1>🌡️ Class Pulse 班級脈動</h1><span class="date" id="today"></span></div>
+  <p>辰光 SEL 四色情緒 × 數學補救 × 五手勢｜先照顧心，再學習</p>
+</div></header>
+
+<main>
+<div class="demo" id="demoBar">目前是「示範資料」，24 位學生皆為虛構。到 ⚙️ 設定用老師密碼串接「我的心情簽到」，或匯入班級 CSV。</div>
+<div class="sync" id="syncBar" style="display:none"><span class="st" id="syncDot"></span><span id="syncTxt"></span><button onclick="pullGas()">↻ 更新</button></div>
+
+<!-- 班級總覽 -->
+<section class="tab on" id="t-board">
+  <div class="kpis" id="kpis"></div>
+  <div class="cols">
+    <div class="card"><h2>🪑 座位圖</h2><p class="lead">點學生看個別建議。右上角標籤＝練習後心情變化；底線＝數學答對率。</p><div class="grid" id="grid"></div></div>
+    <div>
+      <div class="card"><h2>🌡️ 全班情緒溫度</h2><div class="thermo" id="thermo"></div><div id="classAdvice"></div></div>
+      <div class="card" id="detail"><h2>👆 點選一位學生</h2><p class="lead">會顯示：今天的情緒、老師可以說的話、三步驟 SEL 調節、適合的數學難度，以及可直接開啟的辰光 SEL App。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 關心名單 -->
+<section class="tab" id="t-care">
+  <div class="card"><h2>💛 今日關心名單</h2><p class="lead">依「今天情緒＋近三天是否不穩＋數學是否落後＋練習後心情」計分，列出優先度 2 以上的學生。先關心人，再談進度。</p><div id="careList"></div></div>
+  <div class="card"><h2>📘 班級數學落點</h2><p class="lead">弱點單元與平均答對率（練習後自動更新）。完整考卷分析請用補救系統。</p><div id="unitStats"></div>
+    <div class="links"><a class="lnk" target="_blank" rel="noopener" href="https://cyysongyy.github.io/remediation-system/">🎯 開啟智慧補救教學系統 ↗</a></div></div>
+</section>
+
+<!-- 學生練習 -->
+<section class="tab" id="t-practice">
+  <div class="card"><h2>✏️ 學生自適應練習</h2>
+    <p class="lead">簽到心情 → SEL 暖身（依顏色不同）→ 5 題數學（難度依心情與程度）→ 簽退心情。結果自動回到老師端。</p>
+    <div class="flex"><select id="pickSeat" style="flex:1"></select><button class="btn" onclick="startPractice()">開始</button></div>
+    <label class="flex" style="margin-top:8px;font-size:13px;color:var(--g600)"><input type="checkbox" id="voice" style="width:auto"> 語音引導（呼吸口令）</label>
+  </div>
+  <div id="pbox"></div>
+</section>
+
+<!-- SEL 工具箱 -->
+<section class="tab" id="t-tools">
+  <div class="card"><h2>🧰 四色調節策略</h2><p class="lead">整理自辰光 SEL 系列 App 的內容，依顏色對應。</p><div class="tb" id="zoneTools"></div></div>
+  <div class="card"><h2>✋ 辰光五手勢</h2><p class="lead">全校共同語言，練習與情境中隨時使用。</p><div id="gestures"></div>
+    <div class="links"><a class="lnk" target="_blank" rel="noopener" href="https://cyysongyy.github.io/5signals-at-CG/">🎯 辰光手勢大挑戰 ↗</a><a class="lnk" target="_blank" rel="noopener" href="https://cyysongyy.github.io/SEL-5GESTURES/">🏆 SEL 勇者傳說 50 關 ↗</a></div></div>
+  <div class="card"><h2>🔗 辰光 SEL App 一覽</h2><p class="lead">Class Pulse 會在合適的時機推薦這些 App。</p><div class="apps" id="appList"></div></div>
+</section>
+
+<!-- 設定 -->
+<section class="tab" id="t-set">
+  <div class="card"><h2>📥 匯入班級資料（CSV）</h2>
+    <p class="lead">欄位（含標題列）：<b>seat,name,emotion,math,unit</b>，可加 <b>h1,h2</b>（前兩天的情緒或顏色）。<br>
+    emotion＝簽到 App 的 12 種情緒（生氣、挫折、嫉妒、沮喪、孤單、失望、焦慮、害怕、壓力大、平和快樂、開心興奮、自信自豪）或 red / yellow / blue / green。unit＝加減法、乘法、除法、分數。</p>
+    <textarea id="csv" rows="6" placeholder="seat,name,emotion,math,unit,h1,h2&#10;1,小明,焦慮,55,分數,yellow,green&#10;2,小華,平和快樂,88,乘法,green,green"></textarea>
+    <div class="flex" style="margin-top:8px"><button class="btn" onclick="importCSV()">匯入</button><button class="btn ghost" onclick="resetDemo()">還原示範資料</button><button class="btn ghost" onclick="exportCSV()">匯出今日紀錄</button></div>
+  </div>
+  <div class="card"><h2>☁️ 串接「我的心情簽到」</h2>
+    <p class="lead">使用 <a class="lnk" target="_blank" rel="noopener" href="https://cyysongyy.github.io/CGPS-SEL-CHECK-IN-SYSTEM/">我的心情簽到 ↗</a> 現有的 Apps Script，不需修改後端。用老師看板的同一組密碼登入，只看得到自己的班；校長密碼可選任何班。</p>
+    <label class="lead" style="margin:0">Apps Script 網址</label>
+    <input id="gas" placeholder="https://script.google.com/macros/s/.../exec">
+    <label class="lead" style="margin:8px 0 0">教師／校長密碼</label>
+    <input id="pass" type="password" autocomplete="current-password" placeholder="與教師看板相同">
+    <div class="flex" style="margin-top:8px"><button class="btn" onclick="login()">登入</button><select id="cls" style="flex:1;display:none" onchange="cfg.cls=this.value;saveCfg();pullGas()"></select></div>
+    <label class="chk"><input type="checkbox" id="remember"> 在這台裝置記住密碼（共用電腦請勿勾選）</label>
+    <label class="chk"><input type="checkbox" id="auto"> 每 3 分鐘自動更新</label>
+    <label class="chk"><input type="checkbox" id="writeback"> 學生練習後的「簽退心情」寫回簽到系統（只對今天已簽到的學生；選紅色會照原規則寄信通知導師）</label>
+    <div class="flex" style="margin-top:10px"><button class="btn ghost" onclick="pullGas()">立即同步</button><button class="btn ghost" onclick="logout()">登出並清除</button></div>
+    <p class="lead" id="gasMsg" style="margin-top:6px"></p>
+  </div>
+  <div class="card"><h2>🔒 隱私</h2><p class="lead">串接模式下，學生姓名與簽到只留在這個分頁的記憶體，不寫入瀏覽器；只有數學答對率以「班級＋座號」存在本機。示範資料與 CSV 匯入則存在本機瀏覽器（localStorage）。請勿把真實學生名單放進公開 repo。</p></div>
+</section>
+</main>
+
+<nav id="nav">
+  <button class="on" data-t="board"><b>🏫</b>總覽</button>
+  <button data-t="care"><b>💛</b>關心</button>
+  <button data-t="practice"><b>✏️</b>練習</button>
+  <button data-t="tools"><b>🧰</b>工具箱</button>
+  <button data-t="set"><b>⚙️</b>設定</button>
+</nav>
+
+<script>
+/* ================= SEL 內容（取自辰光 SEL 系列 App） ================= */
+const BASE='https://cyysongyy.github.io/';
+const EMOTIONS=[
+  {z:'red',e:'😠',n:'生氣'},{z:'red',e:'😤',n:'挫折'},{z:'red',e:'😒',n:'嫉妒'},
+  {z:'yellow',e:'😰',n:'焦慮'},{z:'yellow',e:'😨',n:'害怕'},{z:'yellow',e:'😣',n:'壓力大'},
+  {z:'blue',e:'😢',n:'沮喪'},{z:'blue',e:'🥺',n:'孤單'},{z:'blue',e:'😞',n:'失望'},
+  {z:'green',e:'😊',n:'平和快樂'},{z:'green',e:'🤩',n:'開心興奮'},{z:'green',e:'😎',n:'自信自豪'}];
+const ZONES={
+  red:{name:'紅色',feel:'生氣．火山要噴了',temp:'高溫',e:'🌋',
+    say:'「我看到你現在很生氣，這很正常。我們先一起做動態暫停，等一下再說。」',
+    steps:[['動態暫停','吸氣 4 秒、吐氣 8 秒，做 2 輪，讓身體先降溫。'],['腳底觸地','把注意力放到腳底 3 秒，再鬆開，重複 3 次。'],['詞彙解毒劑','用好笑的替代詞說出生氣：「這個臭襪子！」不傷人、也不憋著。']],
+    gesture:'靜坐思考',apps:['NEW4COLORS','gem-emotional-tansfer-dirty-words-','4colors-emotionalthermmeter-'],
+    tips:['離開現場洗把臉，再找老師或輔導室','看到衝突時用 BTT：退一步、想一想、告訴大人','不當場罵人、不以牙還牙']},
+  yellow:{name:'黃色',feel:'焦慮．腦內小劇場',temp:'偏高溫',e:'🌪️',
+    say:'「你看起來有點緊張。我們把它拆成小步驟，一次只做一小步就好。」',
+    steps:[['戳破雜訊泡泡','8 秒內戳破 6 個泡泡，把腦中的雜訊丟出去。'],['如果…我可以先…','把擔心變成句子：「如果___，我可以先做___。」'],['寫下已準備好的事','列出 3 件已經做好的事，讓大腦安心。']],
+    gesture:'我有話要說',apps:['NEW4COLORS','cht-SEL-SELFAWARENESS','4colors-emotionalthermmeter-'],
+    tips:['把大任務拆成小步驟（先寫大綱）','找一兩位信任的朋友先試講','避免限時與公開比較']},
+  blue:{name:'藍色',feel:'難過．下起小小雨',temp:'最低溫',e:'🌧️',
+    say:'「謝謝你願意說出來。你不是一個人，我們先幫自己補一點點電。」',
+    steps:[['收集小星星','點 3 顆小星星，為自己補一點能量。'],['一句溫柔話','對自己或想念的人說：「謝謝你一直在。」'],['幽默轉化','把失望說得好笑：「我的手感像一坨馬鈴薯泥！下次再來！」']],
+    gesture:'靜坐思考',apps:['NEW4COLORS','gem-emotional-tansfer-dirty-words-','SEL'],
+    tips:['摸摸胸口，觀察自己的心情','安排同儕搭檔一起寫第一題','多鼓勵過程，不強調分數']},
+  green:{name:'綠色',feel:'快樂．能量滿電',temp:'偏低溫',e:'🌈',
+    say:'「你今天狀態很好！要不要挑戰一下，或當同學的小幫手？」',
+    steps:[['分享能量','想 1 件你欣賞的人或事。'],['說一句謝謝','面對面或寫卡片，點亮別人的一天。'],['今日小目標','寫下今天給自己的一個小目標。']],
+    gesture:'看著我',apps:['NEW4COLORS','3stagesSEL','SEL-CGPSPROCESS'],
+    tips:['好好享受並維持這份平穩','可挑戰進階題或擔任小老師','把好心情分享出去']}
+};
+const GESTURES=[
+  {i:'✊',n:'安靜手勢',m:'握拳、手臂舉高，嘴巴安靜。',u:'看到這個手勢，全班停下聲音並看向老師。'},
+  {i:'☝️',n:'我有話要說',m:'手舉高，握拳並伸出食指，安靜等待。',u:'想發言、聽不懂想請教老師時使用。'},
+  {i:'🖐️',n:'BTT',m:'退一步 → 點點頭腦 → 張開手掌向老師說。',u:'Back · Think · Tell：看到危險或不適當行為時使用。'},
+  {i:'👌',n:'看著我',m:'用手比 OK 靠近眼睛，視線看向說話的人。',u:'專注聆聽老師或台上同學。'},
+  {i:'🧘',n:'靜坐思考',m:'坐穩、雙手放腿上、眼睛輕閉或看前方。',u:'集會等待或需要安定心情時。'}];
+const APPS={
+  'CGPS-SEL-CHECK-IN-SYSTEM':['📝','我的心情簽到','每日四色情緒簽到／簽退'],
+  'NEW4COLORS':['🎨','情緒顏色遊戲','四色互動任務：呼吸圈、泡泡、星星'],
+  '4colors-emotionalthermmeter-':['🌡️','四色情緒溫度計','情緒島嶼情境題＋全日溫度曲線'],
+  'cht-SEL-SELFAWARENESS':['🔍','自我覺知遊戲','情緒強度測試'],
+  'gem-emotional-tansfer-dirty-words-':['🧪','情緒轉化站','詞彙解毒劑：用幽默替代詞表達'],
+  '3stagesSEL':['⚔️','四色情緒小勇士 RPG','三階段情緒冒險'],
+  'SEL':['🧭','SEL 情緒冒險家','情緒探索主題冒險'],
+  'SEL-CGPSPROCESS':['🦸','SEL 英雄之旅','校園心動力歷程'],
+  'SEL-ALL-IN-ONE':['🏰','辰光 SEL 英雄之旅','SEL 全部內容整合入口'],
+  '5signals-at-CG':['✋','辰光手勢大挑戰','五手勢學習、情境闖關、辰光說'],
+  'SEL-5GESTURES':['🏆','SEL 勇者傳說','五手勢 50 關挑戰'],
+  'fun-checkin':['🎲','Fun Check-in','趣味抽題暖場']};
+const appLink=k=>`<a class="lnk" target="_blank" rel="noopener" href="${BASE}${k}/">${APPS[k][0]} ${APPS[k][1]} ↗</a>`;
+const UNITS=['加減法','乘法','除法','分數'];
+
+/* ================= 資料 ================= */
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const emoOf=n=>EMOTIONS.find(x=>x.n===n);
+const ZE={red:'😠',yellow:'😰',blue:'😢',green:'😊',none:'⏳'};
+const hIcon=z=>z&&z!=='none'&&ZE[z]?ZE[z]:'－';
+const zName=z=>ZONES[z]?ZONES[z].name:'未簽到';
+
+function demoData(){
+  let s=11;const r=()=>(s=(s*9301+49297)%233280)/233280;
+  const pool=['green','green','green','green','green','yellow','yellow','blue','red'];
+  return Array.from({length:24},(_,i)=>{
+    const z=pool[Math.floor(r()*pool.length)];
+    const opts=EMOTIONS.filter(x=>x.z===z);const e=opts[Math.floor(r()*3)];
+    return {seat:i+1,name:'學生'+String(i+1).padStart(2,'0'),emotion:e.n,zone:z,
+      h:[0,1].map(()=>pool[Math.floor(r()*pool.length)]),
+      math:Math.round(38+r()*58),unit:UNITS[Math.floor(r()*4)],co:null,done:0};
+  });
+}
+let students=store.get('cp2_students',null)||demoData();
+let isDemo=store.get('cp2_demo',true);
+let src='local';            // local＝示範／CSV（存本機）；gas＝簽到系統（只在記憶體）
+let cfg=Object.assign({url:'',cls:'',remember:false,auto:false,writeback:false},store.get('cp2_cfg',{}));
+const saveCfg=()=>store.set('cp2_cfg',cfg);
+const mathKey=s=>(cfg.cls||'')+'|'+s.seat;
+function save(){
+  if(src==='gas'){const m=store.get('cp2_math',{});students.forEach(s=>m[mathKey(s)]={math:s.math,unit:s.unit,done:s.done||0});store.set('cp2_math',m);return}
+  store.set('cp2_students',students);store.set('cp2_demo',isDemo);
+}
+
+/* ================= 核心規則 ================= */
+function plan(s){
+  let level=s.math>=80?2:s.math>=60?1:0;
+  if(s.zone==='red')level=0;
+  else if(s.zone!=='green')level=Math.min(level,1);
+  return {level,lv:['基礎＋提示','一般','挑戰'][level]};
+}
+function badDays(s){return [s.zone,...s.h].filter(z=>ZONES[z]&&z!=='green').length}
+function priority(s){if(!ZONES[s.zone])return 0;let p={red:3,blue:2,yellow:1,green:0}[s.zone];if(s.fu&&s.fu.length)p--;const b=badDays(s);if(b>=2)p++;if(b>=3)p++;if(s.math<60)p++;if(s.co&&chg(s)==='worsened')p++;return p}
+function reasons(s){const r=[],b=badDays(s);
+  if(s.zone!=='green')r.push(`今天${ZONES[s.zone].name}（${s.emotion}）`);
+  if(b>=2)r.push(`近三天 ${b} 天不穩`);
+  if(s.math<60)r.push(`${s.unit} ${s.math}%`);
+  if(s.co&&chg(s)==='worsened')r.push('簽退心情變差');
+  if(s.note)r.push('學生有留言');return r}
+function chg(s){if(!s.co||!ZONES[s.zone])return '';const a=s.zone,b=s.co.zone;return a===b?'same':b==='green'?'improved':a==='green'?'worsened':'shifted'}
+const CHG={improved:['⬆ 變好','var(--greend)'],same:['＝ 持平','var(--g600)'],shifted:['↔ 轉換','var(--yellowd)'],worsened:['⬇ 需關心','var(--redd)']};
+
+/* ================= 畫面 ================= */
+function render(){
+  $('demoBar').style.display=isDemo?'block':'none';
+  const cnt={red:0,yellow:0,blue:0,green:0,none:0};students.forEach(s=>cnt[ZONES[s.zone]?s.zone:'none']++);
+  const n=(students.length-cnt.none)||1;
+  $('kpis').innerHTML=['green','yellow','blue','red'].map(z=>`<div class="kpi z-${z}"><b>${cnt[z]}</b><span>${ZONES[z].e} ${ZONES[z].name}</span></div>`).join('')
+    +(cnt.none?`<div class="kpi z-none"><b>${cnt.none}</b><span>⏳ 未簽到</span></div>`:'');
+  $('thermo').innerHTML=['green','yellow','blue','red'].map(z=>`<i style="width:${cnt[z]/n*100}%;background:var(--${z})"></i>`).join('');
+  $('classAdvice').innerHTML=cnt.none===students.length?`<div class="advice"><div class="ic">⏳</div><div><b>還沒有人簽到</b><p>請學生先用「我的心情簽到」完成今天的 Check-in，這裡會自動更新。</p><div class="links">${appLink('CGPS-SEL-CHECK-IN-SYSTEM')}</div></div></div>`:classAdvice(cnt,n);
+  $('grid').innerHTML=students.map(s=>{const c=chg(s);return `<div class="seat z-${ZONES[s.zone]?s.zone:'none'}" id="seat${s.seat}" onclick="showDetail(${s.seat})">
+    ${c?`<span class="chg" style="color:${CHG[c][1]}">${CHG[c][0]}</span>`:''}
+    <div class="no">${s.seat} 號</div><div class="em">${(emoOf(s.emotion)||{e:ZE[s.zone]}).e}</div><div class="nm">${esc(s.name)}</div>
+    <div class="m"><i style="width:${s.math}%"></i></div></div>`}).join('');
+  const care=students.map(s=>({s,p:priority(s)})).filter(x=>x.p>=2).sort((a,b)=>b.p-a.p);
+  $('careList').innerHTML=care.length?care.map(({s,p})=>{const Z=ZONES[s.zone];return `<div class="row z-${s.zone}">
+    <div class="av">${(emoOf(s.emotion)||{e:ZE[s.zone]}).e}<small>${s.seat}號</small></div>
+    <div style="flex:1;min-width:0"><b>${esc(s.name)}</b> <span class="pill">${Z.name}・${esc(s.emotion)}</span>
+      <div>${reasons(s).map(x=>`<span class="tag w">${esc(x)}</span>`).join('')}${s.fu&&s.fu.length?`<span class="tag">✅ 今日已處遇</span>`:''}</div>
+      <div class="lead" style="margin:6px 0 0">👉 ${Z.steps[0][0]}：${Z.steps[0][1]}</div>
+      <div class="links"><button class="lnk" onclick="tab('board');showDetail(${s.seat})">看完整建議</button><button class="lnk" onclick="goPractice(${s.seat})">✏️ 開始練習</button></div>
+    </div><div class="prio">優先度<b>${p}</b></div></div>`}).join(''):'<p class="lead">今天大家狀態都不錯 🎉</p>';
+  $('unitStats').innerHTML=UNITS.map(u=>{const a=students.filter(s=>s.unit===u);if(!a.length)return '';const avg=Math.round(a.reduce((t,s)=>t+s.math,0)/a.length);
+    return `<div class="unit"><div class="t"><span><b>${u}</b>　${a.length} 人</span><span style="color:${avg<60?'var(--redd)':'var(--greend)'}">平均 ${avg}%</span></div><div class="prog"><i style="width:${avg}%;background:${avg<60?'var(--red)':'var(--green)'}"></i></div></div>`}).join('');
+  const cur=$('pickSeat').value;
+  $('pickSeat').innerHTML=students.map(s=>`<option value="${s.seat}">${s.seat} 號 ${esc(s.name)}（${zName(s.zone)}）</option>`).join('');
+  renderSync();
+  if(cur)$('pickSeat').value=cur;
+}
+function classAdvice(c,n){
+  const hot=(c.red+c.yellow)/n,low=c.blue/n;
+  let a;
+  if(hot>=.3)a=['🧘','全班先降溫，再上課','教室溫度偏高。先比「安靜手勢」，全班一起做 1 分鐘動態暫停（吸 4 秒、吐 8 秒），再開始今天的數學。',['5signals-at-CG','NEW4COLORS']];
+  else if(low>=.2)a=['🌤️','先補一點能量','班上有不少同學偏低落。開場用 Fun Check-in 抽一題「今天的小確幸」，再進入練習。',['fun-checkin','NEW4COLORS']];
+  else a=['🚀','狀態不錯，可以開始','大多數同學在綠色區。用 3 分鐘「辰光說」暖身，專注力拉滿後直接練習。',['5signals-at-CG','SEL-5GESTURES']];
+  return `<div class="advice"><div class="ic">${a[0]}</div><div><b>${a[1]}</b><p>${a[2]}</p><div class="links">${a[3].map(appLink).join('')}</div></div></div>`;
+}
+function showDetail(seat){
+  document.querySelectorAll('.seat.sel').forEach(e=>e.classList.remove('sel'));
+  const el=$('seat'+seat);if(el)el.classList.add('sel');
+  const s=students.find(x=>x.seat===seat);if(!s)return;
+  const d=$('detail');
+  if(!ZONES[s.zone]){d.className='card z-none';
+    d.innerHTML=`<h2>⏳ ${s.seat} 號 ${esc(s.name)}</h2><p class="lead">今天還沒簽到。近兩天 ${s.h.map(hIcon).join(' ')}</p>
+    <div class="links">${appLink('CGPS-SEL-CHECK-IN-SYSTEM')}</div>
+    <button class="btn block" style="margin-top:12px" onclick="goPractice(${s.seat})">✏️ 在練習中先簽到心情</button>`;
+    if(window.innerWidth<760)d.scrollIntoView({behavior:'smooth',block:'start'});return}
+  const Z=ZONES[s.zone],pl=plan(s),g=GESTURES.find(x=>x.n===Z.gesture),c=chg(s);
+  d.className='card z-'+s.zone;
+  d.innerHTML=`<h2>${(emoOf(s.emotion)||{e:ZE[s.zone]}).e} ${s.seat} 號 ${esc(s.name)}</h2>
+    <div class="flex"><span class="pill">${Z.name}・${esc(s.emotion)}・${Z.temp}</span>
+    <span class="lead" style="margin:0">近兩天 ${s.h.map(hIcon).join(' ')}</span>
+    ${c?`<span class="pill" style="background:#fff;color:${CHG[c][1]}">簽退 ${CHG[c][0]}（${esc(s.co.emotion)}）</span>`:''}</div>
+    ${s.note?`<div class="note"><small>📝 學生留言${s.ciTime?'・'+esc(hm(s.ciTime)):''}</small>${esc(s.note)}</div>`:''}
+    ${(s.fu||[]).map(f=>`<div class="note"><small>✅ 今日處遇・${esc(f.teacher||'')} ${esc(hm(f.time))}</small>${esc(f.status||'')}${f.note?'：'+esc(f.note):''}</div>`).join('')}
+    <div class="say"><small>💬 老師可以這樣說</small>${Z.say}</div>
+    <b style="font-size:14px">🛟 三步驟調節</b>
+    <div class="steps">${Z.steps.map((t,i)=>`<div class="step"><span class="n">${i+1}</span><div><b>${t[0]}</b><p>${t[1]}</p></div></div>`).join('')}</div>
+    <div class="gest"><span class="gi">${g.i}</span><div><b>建議手勢：${g.n}</b><p>${g.m}</p></div></div>
+    <p style="margin-top:10px;font-size:14px">📘 數學：<b>${s.unit}</b>　答對率 ${s.math}%　→ 今日難度 <b>${pl.lv}</b></p>
+    <div class="links">${Z.apps.map(appLink).join('')}</div>
+    <button class="btn block" style="margin-top:12px" onclick="goPractice(${s.seat})">✏️ 讓 ${esc(s.name)} 開始練習</button>`;
+  if(window.innerWidth<760)d.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function goPractice(seat){tab('practice');$('pickSeat').value=seat;startPractice()}
+
+/* ================= 練習流程 ================= */
+let P=null,timers=[];
+const clearTimers=()=>{timers.forEach(t=>{clearTimeout(t);clearInterval(t)});timers=[];try{speechSynthesis.cancel()}catch(e){}};
+function speak(t){if(!$('voice').checked)return;try{const u=new SpeechSynthesisUtterance(t);u.lang='zh-TW';u.rate=.9;speechSynthesis.speak(u)}catch(e){}}
+const box=html=>{$('pbox').innerHTML=`<div class="card z-${P.s.zone}">${html}</div>`};
+
+function startPractice(){
+  clearTimers();
+  const s=students.find(x=>x.seat==$('pickSeat').value);if(!s)return;
+  if(!ZONES[s.zone]){P={s};
+    box(`<div class="stage"><div style="font-size:44px">👋</div><h3>${esc(s.name)}，今天還沒簽到</h3>
+      <div class="say" style="text-align:left"><small>簽到心情</small>你現在的心情是？</div>
+      <div class="emo">${EMOTIONS.map(e=>`<button class="z-${e.z}" onclick="setCi('${e.n}')"><span>${e.e}</span>${e.n}</button>`).join('')}</div></div>`);return}
+  P={s,Z:ZONES[s.zone],pl:plan(s),level:plan(s).level,i:0,ok:0};
+  box(`<div class="stage"><div style="font-size:44px">${P.Z.e}</div><h3>${esc(s.name)}，今天是${P.Z.name}心情</h3>
+    <p class="sub">${P.Z.feel}。我們先做一個小暖身，再練 5 題${esc(s.unit)}。</p>
+    <button class="btn block" style="margin-top:14px" onclick="warmup()">開始暖身</button>
+    <button class="btn ghost block" style="margin-top:8px" onclick="nextQ()">跳過暖身</button></div>`);
+}
+function warmup(){({red:wBreath,yellow:wBubbles,blue:wStars,green:wGreen})[P.s.zone]()}
+function wBreath(){
+  box(`<div class="stage"><h3>🧊 動態暫停</h3><p class="sub">跟著圓圈：吸氣 4 秒 → 吐氣 8 秒，做 2 輪。</p>
+    <div class="breath" id="bc">準備</div><p class="sub" id="bl">第 1 / 2 輪</p>
+    <button class="btn block" id="bnext" disabled onclick="wGround()">下一步</button></div>`);
+  const bc=$('bc');let round=0;
+  const cycle=()=>{
+    if(round>=2){bc.textContent='做得好';bc.style.transition='transform 1s';bc.style.transform='scale(.8)';$('bnext').disabled=false;speak('做得好，大腦正在切換到冷靜模式');return}
+    $('bl').textContent=`第 ${round+1} / 2 輪`;
+    bc.textContent='吸氣';speak('吸氣');bc.style.transition='transform 4s ease-in-out';bc.style.transform='scale(1)';
+    timers.push(setTimeout(()=>{bc.textContent='吐氣';speak('慢慢吐氣');bc.style.transition='transform 8s ease-in-out';bc.style.transform='scale(.6)';
+      timers.push(setTimeout(()=>{round++;cycle()},8000))},4000));
+  };
+  timers.push(setTimeout(cycle,800));
+}
+function wGround(){
+  box(`<div class="stage"><h3>🦶 腳底觸地</h3><p class="sub">把注意力放到腳底，感覺它踩在地上 3 秒，再鬆開。</p>
+    <div style="font-size:64px;margin:16px 0">👣</div>
+    <p class="sub">身體被看見了，情緒就會降一級。</p>
+    <div class="gest"><span class="gi">🧘</span><div><b>靜坐思考</b><p>坐穩、雙手放腿上、眼睛看前方。準備好就開始。</p></div></div>
+    <button class="btn block" style="margin-top:12px" onclick="nextQ()">我平靜一些了，開始練習</button></div>`);
+}
+function wBubbles(){
+  box(`<div class="stage"><h3>🫧 戳破雜訊泡泡</h3><p class="sub">8 秒內戳破 6 個泡泡，把腦中的雜訊丟出去！</p>
+    <div class="arena" id="ar"></div><p class="sub" id="bs">準備…</p></div>`);
+  const ar=$('ar');let hit=0,left=8;
+  const spawn=()=>{const b=document.createElement('button');b.className='bub';b.setAttribute('aria-label','泡泡');
+    b.style.left=Math.random()*(ar.clientWidth-56)+'px';b.style.top=Math.random()*(ar.clientHeight-56)+'px';
+    b.onclick=()=>{hit++;b.remove();$('bs').textContent=`已戳破 ${hit} 個｜剩 ${left} 秒`};ar.appendChild(b);
+    timers.push(setTimeout(()=>b.remove(),1800))};
+  timers.push(setInterval(spawn,520));
+  timers.push(setInterval(()=>{left--;$('bs').textContent=`已戳破 ${hit} 個｜剩 ${left} 秒`;
+    if(left<=0){clearTimers();wIf(hit)}},1000));
+}
+function wIf(hit){
+  box(`<div class="stage"><h3>${hit>=6?'專注肌肉啟動！':'沒關係，下一步更容易'}</h3><p class="sub">你戳破了 ${hit} 個泡泡。現在把擔心變成計畫：</p>
+    <div class="say" style="text-align:left"><small>如果…，我可以先…</small>如果<b>題目看起來很難</b>，我可以先：</div>
+    <div class="choice" id="ch">${['把題目唸一遍，圈出數字','先做會的那一步','比「我有話要說」手勢問老師'].map(t=>`<button onclick="pick(this)">${t}</button>`).join('')}</div>
+    <button class="btn block" style="margin-top:12px" id="go" disabled onclick="nextQ()">好，開始練習</button></div>`);
+}
+function wStars(){
+  box(`<div class="stage"><h3>⭐ 收集小星星</h3><p class="sub">點 3 顆小星星，為自己補一點點電。</p><div class="arena" id="ar"></div><p class="sub" id="bs">0 / 3</p></div>`);
+  const ar=$('ar');let got=0;
+  for(let i=0;i<3;i++){const b=document.createElement('button');b.className='star';b.textContent='⭐';b.setAttribute('aria-label','星星');
+    b.style.left=(10+i*30+Math.random()*12)+'%';b.style.top=(15+Math.random()*55)+'%';
+    b.onclick=()=>{got++;b.remove();$('bs').textContent=`${got} / 3`;if(got>=3)timers.push(setTimeout(wKind,500))};ar.appendChild(b)}
+}
+function wKind(){
+  box(`<div class="stage"><h3>💌 一句溫柔話</h3><p class="sub">做得好！你在為自己補電。選一句想對自己說的話：</p>
+    <div class="choice">${['謝謝你一直在努力。','一次沒做好，不代表全部。','我不是一個人，可以找人幫忙。'].map(t=>`<button onclick="pick(this)">${t}</button>`).join('')}</div>
+    <button class="btn block" style="margin-top:12px" id="go" disabled onclick="nextQ()">開始練習</button></div>`);
+}
+function wGreen(){
+  box(`<div class="stage"><h3>🌈 分享能量</h3><p class="sub">你今天能量滿電！先選一個今天的小目標：</p>
+    <div class="choice">${['挑戰全部一次答對','做完幫忙一位同學','說一句謝謝給今天幫助我的人'].map(t=>`<button onclick="pick(this)">${t}</button>`).join('')}</div>
+    <button class="btn block" style="margin-top:12px" id="go" disabled onclick="nextQ()">出發！</button></div>`);
+}
+function pick(b){b.parentNode.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');$('go').disabled=false}
+
+function genQ(unit,level){
+  const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));let q,ans,hint;
+  if(unit==='加減法'){const m=[20,100,1000][level];const a=R(2,m),b=R(2,m);
+    if(Math.random()<.5){q=`${a} + ${b}`;ans=a+b;hint='先算個位數，再算十位數，記得進位。'}
+    else{const x=Math.max(a,b),y=Math.min(a,b);q=`${x} − ${y}`;ans=x-y;hint='個位不夠減，就向十位借 1 當 10。'}}
+  else if(unit==='乘法'){const [lo,hi]=[[2,5],[2,9],[6,12]][level];const a=R(lo,hi),b=R(lo,hi);q=`${a} × ${b}`;ans=a*b;hint=`想成 ${a} 個 ${b} 加起來。`}
+  else if(unit==='除法'){const [lo,hi]=[[2,5],[2,9],[4,12]][level];const b=R(lo,hi),a=R(2,hi);q=`${a*b} ÷ ${b}`;ans=a;hint=`想一想：${b} × 多少 = ${a*b}？`}
+  else{const d=[[2,4],[3,6],[5,8]][level][R(0,1)];const a=R(1,d-1),b=R(1,d-1);q=`${a}/${d} + ${b}/${d} = □/${d}`;ans=a+b;hint='分母相同時，分母不變，分子直接相加。'}
+  const set=new Set([ans]);let guard=0;
+  while(set.size<4&&guard++<50){const v=ans+R(1,Math.max(3,Math.round(ans*.15)+2))*(Math.random()<.5?-1:1);if(v>0)set.add(v)}
+  let k=ans+1;while(set.size<4)set.add(k++);
+  return {q:q.includes('□')?q:q+' = ?',ans,hint,opts:[...set].sort(()=>Math.random()-.5)};
+}
+function nextQ(){
+  clearTimers();
+  if(P.i>=5)return checkout();
+  P.cur=genQ(P.s.unit,P.level);P.tries=0;
+  const c=P.cur;
+  box(`<div class="stage"><div class="flex" style="justify-content:space-between"><span class="sub">第 ${P.i+1} / 5 題・${esc(P.s.unit)}</span><span class="pill">${['基礎＋提示','一般','挑戰'][P.level]}</span></div>
+    <div class="prog"><i style="width:${P.i/5*100}%"></i></div>
+    <div class="q">${c.q}</div><div class="opts">${c.opts.map(o=>`<button onclick="answer(this,${o})">${o}</button>`).join('')}</div>
+    <div id="fb">${P.level===0?`<div class="hint">💡 ${c.hint}</div>`:''}</div></div>`);
+}
+function answer(btn,v){
+  const c=P.cur;
+  if(v===c.ans){btn.classList.add('right');if(P.tries===0)P.ok++;P.i++;
+    document.querySelectorAll('.opts button').forEach(b=>b.disabled=true);
+    $('fb').innerHTML=`<div class="hint" style="background:var(--greenl);color:var(--greend)">${P.tries===0?'答對了！👏':'改正成功！這就是在練習大腦的肌肉 💪'}</div>`;
+    timers.push(setTimeout(nextQ,850))}
+  else{btn.classList.add('wrong');btn.disabled=true;P.tries++;
+    $('fb').innerHTML=`<div class="hint">不必一次完美，再試一次。💡 ${c.hint}${P.tries>=2?'<br>✋ 也可以比「我有話要說」手勢請老師幫忙。':''}</div>`}
+}
+function checkout(){
+  const s=P.s,rate=P.ok/5*100;
+  s.math=Math.round(s.math*.7+rate*.3);s.done=(s.done||0)+1;save();
+  box(`<div class="stage"><div style="font-size:44px">${rate>=80?'🌟':'💪'}</div><h3>${rate>=80?'太棒了！':rate>=60?'有進步，繼續加油':'這個單元我們再一起練習'}</h3>
+    <p class="sub">一次答對 ${P.ok} / 5 題｜${esc(s.unit)} 答對率更新為 ${s.math}%</p>
+    <div class="say" style="text-align:left"><small>簽退心情</small>練習完，你現在的心情是？</div>
+    <div class="emo">${EMOTIONS.map(e=>`<button class="z-${e.z}" onclick="setCo('${e.n}')"><span>${e.e}</span>${e.n}</button>`).join('')}</div></div>`);
+}
+async function setCi(n){
+  const s=P.s,e=emoOf(n);s.zone=e.z;s.emotion=n;s.co=null;
+  const w=await writeBack(s,e,'ci');save();render();startPractice();
+  if(w)$('pbox').insertAdjacentHTML('afterbegin',`<div class="demo">${w}</div>`);
+}
+async function setCo(n){
+  const s=P.s,e=emoOf(n);s.co={emotion:n,zone:e.z};
+  const w=await writeBack(s,e,'co');save();render();
+  const c=chg(s),msg={improved:'心情變好了！暖身和練習幫了你 🌈',same:'謝謝你誠實說出感受 💛',shifted:'心情有些轉換，老師會看到你的紀錄。',worsened:'謝謝你告訴我們，老師等一下會來關心你 💛'}[c];
+  box(`<div class="stage"><div style="font-size:44px">${e.e}</div><h3>${msg}</h3>
+    <p class="sub">簽到 ${esc(s.emotion)} → 簽退 ${esc(n)}</p>${w?`<p class="sub" style="margin-top:4px">${w}</p>`:''}
+    <div class="flex" style="justify-content:center;margin-top:12px"><button class="btn" onclick="startPractice()">再練一次</button><button class="btn ghost" onclick="tab('board');showDetail(${s.seat})">回老師端</button></div></div>`);
+}
+
+/* ================= 工具箱 ================= */
+function renderTools(){
+  $('zoneTools').innerHTML=['red','yellow','blue','green'].map(z=>{const Z=ZONES[z];return `<div class="zonecard z-${z}"><h3>${Z.e} ${Z.name}・${Z.feel}</h3>
+    <ul>${Z.steps.map(t=>`<li><b>${t[0]}</b>：${t[1]}</li>`).join('')}${Z.tips.map(t=>`<li>・${t}</li>`).join('')}</ul>
+    <div class="links">${Z.apps.map(appLink).join('')}</div></div>`}).join('');
+  $('gestures').innerHTML=GESTURES.map(g=>`<div class="gest"><span class="gi">${g.i}</span><div><b>${g.n}</b><p>${g.m}<br>${g.u}</p></div></div>`).join('');
+  $('appList').innerHTML=Object.entries(APPS).map(([k,a])=>`<a class="app" target="_blank" rel="noopener" href="${BASE}${k}/"><span class="ai">${a[0]}</span><div><b>${a[1]}</b><span>${a[2]}</span></div></a>`).join('');
+}
+
+/* ================= 匯入／匯出／同步 ================= */
+function norm(v){v=(v||'').trim();const e=emoOf(v);if(e)return{zone:e.z,emotion:v};const k=v.toLowerCase();if(ZONES[k])return{zone:k,emotion:EMOTIONS.find(x=>x.z===k).n};return null}
+function importCSV(){
+  const lines=$('csv').value.trim().split(/\r?\n/).filter(Boolean).map(l=>l.split(',').map(x=>x.trim()));
+  if(lines.length<2)return alert('請貼上含標題列與至少一位學生的 CSV');
+  const hd=lines[0].map(x=>x.toLowerCase()),ix=k=>hd.indexOf(k);
+  if(ix('emotion')<0)return alert('找不到 emotion 欄位');
+  const out=[];
+  for(const row of lines.slice(1)){
+    const e=norm(row[ix('emotion')]);if(!e)continue;
+    const hz=k=>{const z=ix(k)>=0?norm(row[ix(k)]):null;return z?z.zone:'green'};
+    const m=+row[ix('math')];
+    out.push({seat:+row[ix('seat')]||out.length+1,name:row[ix('name')]||'未命名',...e,h:[hz('h1'),hz('h2')],
+      math:isNaN(m)?70:Math.min(100,Math.max(0,m)),unit:UNITS.includes(row[ix('unit')])?row[ix('unit')]:'加減法',co:null,done:0});
+  }
+  if(!out.length)return alert('沒有可用的資料列，請檢查 emotion 欄位');
+  src='local';students=out;isDemo=false;save();render();alert(`已匯入 ${out.length} 位學生`);tab('board');
+}
+function exportCSV(){
+  const rows=[['seat','name','emotion','zone','checkout','change','math','unit','practiced']].concat(students.map(s=>[s.seat,s.name,s.emotion,s.zone,s.co?s.co.emotion:'',chg(s),s.math,s.unit,s.done||0]));
+  const blob=new Blob(['﻿'+rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`class-pulse-${new Date().toISOString().slice(0,10)}.csv`;a.click();
+}
+function resetDemo(){src='local';students=demoData();isDemo=true;save();render();$('detail').className='card';$('detail').innerHTML='<h2>👆 點選一位學生</h2>'}
+
+/* ================= 串接「我的心情簽到」（現有 Apps Script，免改後端） ================= */
+const ERR={auth:'密碼錯誤',forbidden:'這組密碼沒有這個班的權限','unknown action':'後端版本不符'};
+const passStore=()=>cfg.remember?localStorage:sessionStorage;
+function getPass(){try{return sessionStorage.getItem('cp2_pass')||localStorage.getItem('cp2_pass')||''}catch(e){return ''}}
+function setPass(p){try{sessionStorage.removeItem('cp2_pass');localStorage.removeItem('cp2_pass');if(p)passStore().setItem('cp2_pass',p)}catch(e){}}
+async function api(params){
+  const u=cfg.url;if(!u)throw new Error('請先填入 Apps Script 網址');
+  const q=new URLSearchParams(params).toString();
+  const r=await fetch(u+(u.includes('?')?'&':'?')+q);
+  const j=await r.json();
+  if(!j.ok)throw new Error(ERR[j.error]||j.error||'未知錯誤');
+  return j;
+}
+function readForm(){cfg.url=$('gas').value.trim();cfg.remember=$('remember').checked;cfg.auto=$('auto').checked;cfg.writeback=$('writeback').checked;saveCfg()}
+async function login(){
+  readForm();const pass=$('pass').value.trim();
+  if(!pass)return $('gasMsg').textContent='請輸入密碼。';
+  try{$('gasMsg').textContent='登入中…';
+    const j=await api({action:'login',pass});
+    setPass(pass);$('pass').value='';
+    const classes=j.classes||[];
+    if(!classes.includes(cfg.cls))cfg.cls=classes[0]||'';saveCfg();
+    fillClasses(classes);
+    $('gasMsg').textContent=`✅ ${j.name} 登入成功（${j.role==='principal'?'校長・全校':'可看：'+classes.join('、')}）`;
+    await pullGas();tab('board');
+  }catch(e){$('gasMsg').textContent='登入失敗：'+e.message}
+}
+function fillClasses(cl){const sel=$('cls');sel.innerHTML=cl.map(c=>`<option>${esc(c)}</option>`).join('');sel.value=cfg.cls;sel.style.display=cl.length?'block':'none'}
+function logout(){setPass('');cfg.cls='';saveCfg();$('cls').style.display='none';syncState={};resetDemo();$('gasMsg').textContent='已登出，並清除這台裝置上的密碼。'}
+const tpe=d=>d.toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'});
+function prevSchoolDays(k){const out=[],d=new Date();while(out.length<k){d.setDate(d.getDate()-1);const w=new Date(tpe(d)+'T00:00:00Z').getUTCDay();if(w>=1&&w<=5)out.push(tpe(d))}return out}
+const latestBy=(list,kind)=>{const m={};list.filter(r=>r.kind===kind).forEach(r=>{if(!m[r.seat]||String(r.time)>=String(m[r.seat].time))m[r.seat]=r});return m};
+let syncState={},syncing=false;
+async function pullGas(){
+  readForm();
+  const pass=getPass();
+  if(!cfg.url||!pass||!cfg.cls){if(src==='gas'||$('gasMsg'))$('gasMsg').textContent='請先登入並選擇班級。';return}
+  if(syncing)return;syncing=true;syncState={busy:true};renderSync();
+  try{
+    const [t,...prev]=await Promise.all([api({action:'today',pass,cls:cfg.cls}),...prevSchoolDays(4).map(date=>api({action:'today',pass,cls:cfg.cls,date}).catch(()=>null))]);
+    const ci=latestBy(t.checkins,'ci'),co=latestBy(t.checkins,'co');
+    const past=prev.filter(p=>p&&p.checkins&&p.checkins.length).slice(0,2).map(p=>latestBy(p.checkins,'ci'));
+    while(past.length<2)past.push({});
+    const mem=store.get('cp2_math',{}),old={};if(src==='gas')students.forEach(s=>old[s.seat]=s);
+    const roster=(t.roster||[]).slice().sort((a,b)=>a.seat-b.seat);
+    const seats=roster.length?roster:Object.values(ci).map(r=>({seat:r.seat,name:r.name}));
+    students=seats.map(r=>{
+      const a=ci[r.seat],b=co[r.seat],m=mem[cfg.cls+'|'+r.seat]||{},o=old[r.seat]||{};
+      const ea=a&&(emoOf(a.emotion)||null),eb=b&&(emoOf(b.emotion)||null);
+      const za=a?(ZONES[a.color]?a.color:ea?ea.z:'none'):'none',zb=b?(ZONES[b.color]?b.color:eb?eb.z:null):null;
+      return {seat:r.seat,name:String(r.name||(a&&a.name)||'座號'+r.seat),
+        zone:za,emotion:a?String(a.emotion||zName(za)):'',hadCi:!!a,ciTime:a?String(a.time):'',
+        note:[a&&a.note,b&&b.note].filter(Boolean).map(String).join('／'),
+        co:zb?{emotion:String(b.emotion||zName(zb)),zone:zb}:null,
+        h:past.map(p=>p[r.seat]?(ZONES[p[r.seat].color]?p[r.seat].color:'none'):'none'),
+        fu:(t.followups||[]).filter(f=>f.seat===r.seat),
+        math:m.math!=null?m.math:(o.math!=null?o.math:70),unit:m.unit||o.unit||'加減法',done:m.done||0};
+    });
+    src='gas';isDemo=false;
+    if(P&&P.s){const n=students.find(x=>x.seat===P.s.seat);if(n)P.s=n}
+    syncState={ok:true,at:new Date(),n:Object.keys(ci).length,total:students.length};
+    $('gasMsg').textContent=`同步完成：${cfg.cls} 班 ${syncState.n}/${syncState.total} 人已簽到。`;
+  }catch(e){syncState={err:e.message};$('gasMsg').textContent='同步失敗：'+e.message}
+  finally{syncing=false;render();const sel=document.querySelector('.seat.sel');if(sel)showDetail(+sel.id.slice(4))}
+}
+function renderSync(){
+  const bar=$('syncBar');if(!bar)return;
+  if(src!=='gas'&&!syncState.busy&&!syncState.err){bar.style.display='none';return}
+  bar.style.display='flex';
+  $('syncDot').className='st'+(syncState.ok?' ok':syncState.err?' err':'');
+  $('syncTxt').textContent=syncState.busy?'同步中…':syncState.err?'同步失敗：'+syncState.err
+    :`☁️ ${cfg.cls} 班・${syncState.n}/${syncState.total} 人已簽到・${syncState.at.toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'})} 更新`;
+}
+async function writeBack(s,e,kind){
+  if(src!=='gas'||!cfg.writeback)return '';
+  if(kind==='co'&&!s.hadCi)return '（今天尚未在簽到系統簽到，簽退未寫回）';
+  try{
+    const r=await fetch(cfg.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify({action:'checkin',cls:cfg.cls,seat:s.seat,color:e.z,emotion:e.n,note:'',reqId:'cp-'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)})});
+    const j=await r.json();if(!j.ok)throw new Error(j.error||'寫入失敗');
+    if(kind==='ci')s.hadCi=true;
+    return `☁️ 已寫回簽到系統（${j.kind==='ci'?'Check-in':'Check-out'}）`;
+  }catch(err){return '⚠️ 寫回失敗：'+err.message+'（本機紀錄已保留）'}
+}
+let autoTimer=null;
+function setAuto(){clearInterval(autoTimer);autoTimer=null;if(cfg.auto)autoTimer=setInterval(()=>{if(src==='gas'&&document.visibilityState==='visible'&&!$('t-practice').classList.contains('on'))pullGas()},180000)}
+const hm=t=>{const m=String(t||'').match(/(\d{1,2}:\d{2})/);return m?m[1]:''};
+
+/* ================= 導覽 ================= */
+function tab(t){clearTimers();document.querySelectorAll('.tab').forEach(e=>e.classList.toggle('on',e.id==='t-'+t));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));window.scrollTo(0,0)}
+$('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)tab(b.dataset.t)});
+$('today').textContent=new Date().toLocaleDateString('zh-TW',{month:'long',day:'numeric',weekday:'short'});
+$('gas').value=cfg.url;$('remember').checked=cfg.remember;$('auto').checked=cfg.auto;$('writeback').checked=cfg.writeback;
+$('gas').addEventListener('change',()=>readForm());
+$('remember').addEventListener('change',()=>{const p=getPass();readForm();setPass(p)});
+$('auto').addEventListener('change',()=>{readForm();setAuto()});
+$('writeback').addEventListener('change',()=>readForm());
+render();renderTools();setAuto();
+// 已登入過（密碼仍在）→ 直接載入真實班級
+(async()=>{const pass=getPass();if(!cfg.url||!pass)return;
+  try{const j=await api({action:'login',pass});const cl=j.classes||[];if(!cl.includes(cfg.cls))cfg.cls=cl[0]||'';saveCfg();fillClasses(cl);await pullGas()}
+  catch(e){$('gasMsg').textContent='自動登入失敗：'+e.message}})();
+</script>
+</body>
+</html>
